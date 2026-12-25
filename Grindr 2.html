@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grindr</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Assistant', 'sans-serif'],
+                    },
+                    colors: {
+                        'g-bg': '#1a1a1a',
+                        'g-card': '#262626',
+                        'g-border': '#383838',
+                        'g-yellow': '#ffcc00',
+                        'g-yellow-hover': '#e6b800',
+                        'g-muted': '#9ca3af',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0e0e0e;
+            font-family: 'Assistant', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .screen {
+            display: none;
+            flex-direction: column;
+            min-height: 100%;
+            width: 100%;
+        }
+        .screen.active {
+            display: flex;
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .progress-fill {
+            animation: loadBar 3.2s ease-in-out forwards;
+        }
+        .calc-fill {
+            animation: loadBar 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        @keyframes loadBar {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-0 sm:p-4 text-white">
+
+    <!-- Phone Frame Container -->
+    <main class="relative w-full max-w-[400px] h-[100dvh] sm:h-[780px] bg-g-bg sm:rounded-[36px] sm:border sm:border-g-border shadow-2xl overflow-hidden flex flex-col">
+
+        <!-- Persistent Header (Hidden on Splash, Intro & Calculating/Final) -->
+        <header id="app-header" class="hidden shrink-0 px-5 pt-5 pb-3 border-b border-g-border/50 bg-g-bg/95 backdrop-blur-sm z-20">
+            <div class="flex items-center justify-between mb-3">
+                <!-- Back Button -->
+                <button id="back-btn" type="button" onclick="goBack()" class="w-9 h-9 rounded-full flex items-center justify-center text-g-muted hover:text-white hover:bg-g-card transition-colors" aria-label="חזור">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+
+                <!-- Brand Name & Logo -->
+                <!-- Brand Logo Only -->
+                <div class="flex items-center justify-center">
+                    <div class="w-8 h-8 flex items-center justify-center">
+                        <svg class="w-full h-full" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M27 21 L22 25 C22 25 22.5 52 29 66 C34 75 43 79 50 79 C57 79 66 75 71 66 C77.5 52 78 25 78 25 L73 21 C62 24 38 24 27 21 Z" fill="#ffcc00"/>
+                            <ellipse cx="38" cy="55" rx="9" ry="6" transform="rotate(14 38 55)" fill="#1a1a1a"/>
+                            <ellipse cx="62" cy="55" rx="9" ry="6" transform="rotate(-14 62 55)" fill="#1a1a1a"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Step Counter -->
+                <div id="step-counter" class="text-xs font-medium text-g-muted w-9 text-left">1/15</div>
+            </div>
+
+            <!-- Progress Indicator Dots (15 Questions) -->
+            <div id="progress-dots" class="flex items-center justify-center gap-1.5"></div>
+        </header>
+
+        <!-- Scrollable Content Area -->
+        <div id="scroll-container" class="flex-1 overflow-y-auto flex flex-col">
+
+            <!-- 1. SPLASH SCREEN -->
+            <section id="screen-splash" class="screen active items-center justify-center p-8 bg-g-bg flex-1">
+                <div class="flex flex-col items-center text-center w-full max-w-xs">
+                    <div class="w-32 h-32 mb-10 flex items-center justify-center">
+                        <svg class="w-full h-full drop-shadow-xl" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M27 21 L22 25 C22 25 22.5 52 29 66 C34 75 43 79 50 79 C57 79 66 75 71 66 C77.5 52 78 25 78 25 L73 21 C62 24 38 24 27 21 Z" fill="#ffcc00"/>
+                            <ellipse cx="38" cy="55" rx="9" ry="6" transform="rotate(14 38 55)" fill="#1a1a1a"/>
+                            <ellipse cx="62" cy="55" rx="9" ry="6" transform="rotate(-14 62 55)" fill="#1a1a1a"/>
+                        </svg>
+                    </div>
+
+                    <div class="w-48 h-1.5 bg-g-card rounded-full overflow-hidden mb-6">
+                        <div class="h-full bg-g-yellow rounded-full progress-fill"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. INTRO / POLICY UPDATE SCREEN -->
+            <section id="screen-intro" class="screen justify-between p-6 pb-8 flex-1">
+                <div class="pt-12 flex flex-col items-center text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-g-yellow/15 border border-g-yellow/30 flex items-center justify-center text-g-yellow mb-8">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                        </svg>
+                    </div>
+
+                    <h2 class="text-2xl font-bold mb-4">עדכון מדיניות</h2>
+                    <p class="text-base text-g-muted leading-relaxed">
+                        כחלק מהמדיניות החדשה, חובה לעבור שאלון גבריות לפני השימוש באפליקציה.
+                    </p>
+                    <p class="text-sm text-g-yellow font-medium mt-4">
+                        ענה בכנות על כל השאלות.
+                    </p>
+                </div>
+
+                <button type="button" onclick="startQuiz()"
+                    class="w-full bg-g-yellow hover:bg-g-yellow-hover active:scale-[0.98] text-g-bg font-semibold py-4 rounded-2xl transition-all text-base mt-6">
+                    התחל
+                </button>
+            </section>
+
+            <!-- 3. DYNAMIC QUESTION SCREEN -->
+            <section id="screen-question" class="screen justify-between p-6 pb-8 flex-1">
+                <div class="pt-4">
+                    <h2 id="q-title" class="text-2xl font-semibold leading-snug mb-8"></h2>
+
+                    <div id="q-options" class="space-y-3"></div>
+                </div>
+
+                <button id="btn-q-next" type="button" disabled onclick="nextQuestion()"
+                    class="w-full bg-g-yellow disabled:bg-g-card disabled:text-g-muted disabled:cursor-not-allowed active:scale-[0.98] text-g-bg font-semibold py-4 rounded-2xl transition-all text-base mt-6">
+                    המשך
+                </button>
+            </section>
+
+            <!-- 4. CALCULATING SCREEN -->
+            <section id="screen-calculating" class="screen items-center justify-center p-8 bg-g-bg flex-1">
+                <div class="flex flex-col items-center text-center w-full max-w-xs">
+                    <div class="w-16 h-16 rounded-full border-4 border-g-card border-t-g-yellow animate-spin mb-6"></div>
+                    <h2 class="text-xl font-semibold text-white mb-2">מעבד את הנתונים...</h2>
+                    <p id="calc-status" class="text-sm text-g-muted mb-8 h-5">מנתח דפוסי דיבור והרגלי טיפוח...</p>
+
+                    <div class="w-full h-1.5 bg-g-card rounded-full overflow-hidden">
+                        <div id="calc-bar" class="h-full bg-g-yellow rounded-full"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. FINAL DEAD-END SCREEN -->
+            <section id="screen-final" class="screen relative flex-1 overflow-hidden">
+                <!-- Blurred Background Grid -->
+                <div class="absolute inset-0 grid grid-cols-3 gap-1 p-1 blur-md opacity-40 scale-105 pointer-events-none">
+                    <div class="bg-zinc-700 rounded-md relative"><span class="w-2.5 h-2.5 rounded-full bg-green-500 absolute bottom-2 right-2"></span></div>
+                    <div class="bg-neutral-600 rounded-md relative"><span class="w-2.5 h-2.5 rounded-full bg-green-500 absolute bottom-2 right-2"></span></div>
+                    <div class="bg-stone-700 rounded-md"></div>
+                    <div class="bg-zinc-800 rounded-md"></div>
+                    <div class="bg-amber-900/50 rounded-md relative"><span class="w-2.5 h-2.5 rounded-full bg-green-500 absolute bottom-2 right-2"></span></div>
+                    <div class="bg-zinc-600 rounded-md"></div>
+                    <div class="bg-neutral-700 rounded-md relative"><span class="w-2.5 h-2.5 rounded-full bg-green-500 absolute bottom-2 right-2"></span></div>
+                    <div class="bg-zinc-700 rounded-md"></div>
+                    <div class="bg-stone-600 rounded-md relative"><span class="w-2.5 h-2.5 rounded-full bg-green-500 absolute bottom-2 right-2"></span></div>
+                    <div class="bg-zinc-800 rounded-md"></div>
+                    <div class="bg-neutral-600 rounded-md"></div>
+                    <div class="bg-zinc-700 rounded-md relative"><span class="w-2.5 h-2.5 rounded-full bg-green-500 absolute bottom-2 right-2"></span></div>
+                </div>
+
+                <!-- Overlay Content -->
+                <div class="relative z-10 flex-1 flex flex-col items-center justify-center p-8 text-center bg-g-bg/70 backdrop-blur-[2px]">
+                    <div class="w-16 h-16 rounded-full bg-g-yellow flex items-center justify-center text-g-bg mb-6 shadow-lg shadow-g-yellow/25">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                        </svg>
+                    </div>
+                    <h2 class="text-2xl font-bold text-white leading-snug mb-3">תודה על הכנות.</h2>
+                    <p class="text-base text-g-yellow font-medium mb-8">
+                        עכשיו תנסה להסביר את עצמך במילה אחת.
+                    </p>
+
+                    <button type="button" onclick="restartApp()"
+                        class="text-xs font-medium text-white border border-g-border hover:border-g-yellow hover:text-g-yellow bg-g-card/80 px-6 py-3 rounded-full transition-colors">
+                        התחל מחדש
+                    </button>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // 15 questions in the exact requested order
+        const questions = [
+            {
+                id: 'closet',
+                category: 'פרטיות',
+                title: 'אתה בארון?',
+                options: ['כן', 'לא']
+            },
+            {
+                id: 'discreet',
+                category: 'פרטיות',
+                title: 'אתה דיסקרטי?',
+                options: ['כן', 'לא']
+            },
+            {
+                id: 'clothes',
+                category: 'זהות',
+                title: 'לבשת פעם בגדי נשים?',
+                options: ['כן', 'לא']
+            },
+            {
+                id: 'makeup',
+                category: 'מראה',
+                title: 'האם אתה מתאפר?',
+                options: ['כן', 'לא']
+            },
+            {
+                id: 'nails',
+                category: 'מראה',
+                title: 'האם אתה שם לק?',
+                options: ['כן', 'לא']
+            },
+            {
+                id: 'voice',
+                category: 'קול',
+                title: 'הקול שלך נחשב גברי?',
+                options: ['כן', 'לא']
+            },
+            {
+                id: 'fem_speech',
+                category: 'שפה',
+                title: 'אתה מדבר בלשון נקבה?',
+                options: ['כן', 'לא']
+            },
+            {
+                id: 'bodyhair',
+                category: 'טיפוח',
+                title: 'האם אתה מוריד שיער גוף?',
+                options: ['כן', 'לא']
+            },
+            {
+                id: 'skincare',
+                category: 'טיפוח',
+                title: 'יש לך שגרת טיפוח עור?',
+                options: ['כן', 'לא']
+            },
+            {
+                id: 'sport',
+                category: 'פנאי',
+                title: 'כמה פעמים בשבוע אתה מתאמן במכון?',
+                options: [
+                    '0',
+                    '1–3',
+                    '4+'
+                ]
+            },
+            {
+                id: 'mixed',
+                category: 'חברה',
+                title: 'אתה מעורבב?',
+                options: ['כן', 'לא']
+            },
+            {
+                id: 'parties',
+                category: 'בילויים',
+                title: 'אתה יוצא למסיבות גייז?',
+                options: ['כן', 'לא']
+            },
+            {
+                id: 'music',
+                category: 'מוזיקה',
+                title: 'מה אתה שומע יותר?',
+                options: ['פופ', 'אחר']
+            },
+            {
+                id: 'friends',
+                category: 'חברה',
+                title: 'החברים שלך יותר:',
+                options: ['גברים', 'נשים']
+            },
+            {
+                id: 'work',
+                category: 'עבודה',
+                title: 'איזה תחום יותר מתאים לך?',
+                options: [
+                    'מוסך, אינסטלציה, הנדימן',
+                    'עיצוב, לק ג\'ל, איפור, שיער'
+                ]
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let answers = {};
+        let splashTimer = null;
+        let calcInterval = null;
+        let calcTimeout = null;
+
+        function startSplashTimer() {
+            clearTimeout(splashTimer);
+            splashTimer = setTimeout(() => {
+                showScreen('screen-intro');
+            }, 3200);
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(screenId);
+            if (target) target.classList.add('active');
+
+            const header = document.getElementById('app-header');
+            if (screenId === 'screen-question') {
+                header.classList.remove('hidden');
+            } else {
+                header.classList.add('hidden');
+            }
+
+            const scroller = document.getElementById('scroll-container');
+            if (scroller) scroller.scrollTop = 0;
+        }
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            renderQuestion();
+            showScreen('screen-question');
+        }
+
+        function renderDots() {
+            const container = document.getElementById('progress-dots');
+            container.innerHTML = '';
+            questions.forEach((_, idx) => {
+                const dot = document.createElement('span');
+                if (idx === currentQuestionIndex) {
+                    dot.className = 'w-5 h-1.5 rounded-full bg-g-yellow transition-all';
+                } else if (idx < currentQuestionIndex) {
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-g-yellow/60 transition-all';
+                } else {
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-g-border transition-all';
+                }
+                container.appendChild(dot);
+            });
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestionIndex];
+            document.getElementById('q-title').textContent = q.title;
+            document.getElementById('step-counter').textContent = `${currentQuestionIndex + 1}/${questions.length}`;
+
+            const backBtn = document.getElementById('back-btn');
+            backBtn.style.visibility = 'visible';
+
+            renderDots();
+
+            const optionsContainer = document.getElementById('q-options');
+            optionsContainer.innerHTML = '';
+
+            const savedAnswer = answers[q.id];
+            const nextBtn = document.getElementById('btn-q-next');
+            nextBtn.textContent = currentQuestionIndex === questions.length - 1 ? 'חשב תוצאה' : 'המשך';
+            nextBtn.disabled = !savedAnswer;
+
+            const isTwoOptions = q.options.length === 2;
+            optionsContainer.className = isTwoOptions ? 'grid grid-cols-1 gap-3.5' : 'space-y-3';
+
+            q.options.forEach(optText => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                const isSelected = savedAnswer === optText;
+                const sizeClasses = isTwoOptions
+                    ? 'py-4 px-5 text-lg font-medium text-center'
+                    : 'py-3.5 px-4 text-base font-medium text-right';
+                btn.className = `opt-item w-full rounded-2xl border active:scale-[0.99] transition-all ${sizeClasses} ${
+                    isSelected
+                        ? 'border-g-yellow bg-g-yellow/15 text-white'
+                        : 'border-g-border bg-g-card hover:border-g-yellow/50 text-white'
+                }`;
+                btn.textContent = optText;
+                btn.onclick = () => selectOption(q.id, optText, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectOption(qId, value, el) {
+            answers[qId] = value;
+            document.querySelectorAll('.opt-item').forEach(btn => {
+                btn.classList.remove('border-g-yellow', 'bg-g-yellow/15');
+                btn.classList.add('border-g-border', 'bg-g-card');
+            });
+            el.classList.remove('border-g-border', 'bg-g-card');
+            el.classList.add('border-g-yellow', 'bg-g-yellow/15');
+
+            document.getElementById('btn-q-next').disabled = false;
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                startCalculating();
+            }
+        }
+
+        function goBack() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderQuestion();
+            } else {
+                showScreen('screen-intro');
+            }
+        }
+
+        function startCalculating() {
+            showScreen('screen-calculating');
+            const bar = document.getElementById('calc-bar');
+            bar.classList.remove('calc-fill');
+            void bar.offsetWidth; // trigger reflow
+            bar.classList.add('calc-fill');
+
+            const messages = [
+                'מנתח דפוסי דיבור והרגלי טיפוח...',
+                'משווה לסטריאוטיפים מקובלים...',
+                'מחשב אחוז גבריות מדויק...',
+                'שגיאה: הנתונים לא מסתדרים בתיבה...'
+            ];
+            let msgIdx = 0;
+            const statusEl = document.getElementById('calc-status');
+            statusEl.textContent = messages[0];
+
+            clearInterval(calcInterval);
+            calcInterval = setInterval(() => {
+                msgIdx++;
+                if (msgIdx < messages.length) {
+                    statusEl.textContent = messages[msgIdx];
+                }
+            }, 800);
+
+            clearTimeout(calcTimeout);
+            calcTimeout = setTimeout(() => {
+                clearInterval(calcInterval);
+                showScreen('screen-final');
+            }, 3300);
+        }
+
+        function restartApp() {
+            answers = {};
+            currentQuestionIndex = 0;
+            clearInterval(calcInterval);
+            clearTimeout(calcTimeout);
+            showScreen('screen-intro');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            startSplashTimer();
+        });
+    </script>
+</body>
+</html>
